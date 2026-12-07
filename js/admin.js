@@ -2646,11 +2646,24 @@ function renderElectionItem(election, list) {
                 `${docs.length} ballots issued · ${usedCount} marked used · ${validVotes} valid votes counted` +
                 (usedCount > validVotes ? ` · ${usedCount - validVotes} spoiled` : '') + `</div>`;
             positions.forEach((p, pi) => {
-                const entries = (p.candidates || []).map((cand, ci) => ({ cand, n: counts[pi][ci] || 0 }));
-                const top = Math.max(...entries.map(e => e.n), 0);
+                const seats = Math.max(1, p.maxChoices || 1);
+                const entries = (p.candidates || []).map((cand, ci) => ({ cand, n: counts[pi][ci] || 0 }))
+                    .sort((a, b) => b.n - a.n);
+                // First candidate below the seat line; tied with the last
+                // in-seat candidate → the final seat(s) are contested.
+                const edgeN = entries.length > seats ? entries[seats].n : null;
+                const tied = edgeN !== null && edgeN > 0 && entries[seats - 1].n === edgeN;
                 html += `<div style="margin-bottom:0.75rem;"><strong>${escapeHtml(p.title)}</strong>` +
-                    ` <span style="opacity:0.6; font-size:0.8rem;">(${abstains[pi]} abstain)</span><ul style="margin:0.25rem 0 0; padding-left:1.2rem;">` +
-                    entries.map(e => `<li style="${e.n === top && top > 0 ? 'color:#22c55e; font-weight:600;' : ''}">${escapeHtml(e.cand)} — ${e.n}</li>`).join('') +
+                    (seats > 1 ? ` <span style="opacity:0.6; font-size:0.8rem;">top ${seats} elected</span>` : '') +
+                    ` <span style="opacity:0.6; font-size:0.8rem;">(${abstains[pi]} abstain)</span>` +
+                    (tied ? ` <span style="color:#f59e0b; font-size:0.8rem; font-weight:600;">— tied for the last seat</span>` : '') +
+                    `<ul style="margin:0.25rem 0 0; padding-left:1.2rem;">` +
+                    entries.map((e, i) => {
+                        const style = i < seats && (edgeN === null || e.n > edgeN)
+                            ? 'color:#22c55e; font-weight:600;'
+                            : tied && e.n === edgeN ? 'color:#f59e0b; font-weight:600;' : '';
+                        return `<li style="${style}">${escapeHtml(e.cand)} — ${e.n}</li>`;
+                    }).join('') +
                     `</ul></div>`;
             });
             results.innerHTML = html;
