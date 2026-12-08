@@ -85,8 +85,12 @@ elections/{id}      = { title, type ('positions' | 'bylaws' | 'mixed'),
                       // amendment picked from governance/bylaws sections,
                       // candidates are always ['Yes','No'], currentText is the
                       // section's existing text, description is the proposal.
-ballots/{token}     = { electionId, email, used, usedAt, createdAt }
+ballots/{token}     = { electionId, email, used, usedAt, createdAt,
+                        manual?, note? }
                       // token = 128-bit url-safe random; the doc ID is the credential
+                      // 'manual' ballots are shared links made in the Manage panel for
+                      // members with no email (email:''); never touched by the blast —
+                      // the send filters require b.email for that reason
 votes/{sha256(token)} = { electionId, selections: [{picks: [int]}], submittedAt }
                       // NOTE: Firestore forbids nested arrays — selections
                       // must be an array of maps, never [[int],…].

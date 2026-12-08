@@ -2471,6 +2471,14 @@ function renderElectionItem(election, list) {
         <textarea class="el-emails" rows="4" placeholder="member1@example.com&#10;member2@example.com" style="width:100%; margin-bottom:0.5rem;"></textarea>
         <button type="button" class="btn-primary el-generate" style="width:100%; margin-top:0;">Generate &amp; Send Links</button>
         <div class="el-gen-status" style="font-size:0.85rem; margin-top:0.4rem;"></div>
+        <div style="border-top:1px solid var(--glass-border); padding-top:0.6rem; margin-top:0.75rem;">
+            <label style="font-size:0.85rem; opacity:0.8; display:block; margin-bottom:0.25rem;">No email? Create a one-time link to share by hand (text, paper, etc.)</label>
+            <div style="display:flex; gap:0.5rem;">
+                <input type="text" class="el-manual-note" placeholder="Who is this for? (optional)" style="flex:1; margin-top:0;">
+                <button type="button" class="btn-primary el-manual-gen" style="margin-top:0; white-space:nowrap;">Create Link</button>
+            </div>
+            <div class="el-manual-list" style="font-size:0.8rem; margin-top:0.4rem;"></div>
+        </div>
         <div class="el-results" style="margin-top:0.75rem;"></div>
     `;
 
@@ -2505,7 +2513,7 @@ function renderElectionItem(election, list) {
     manageBtn.onclick = () => {
         const show = details.style.display === 'none';
         details.style.display = show ? 'block' : 'none';
-        if (show) loadTurnout();
+        if (show) { loadTurnout(); renderManual(); }
     };
 
     details.querySelector('.el-navcheck').onchange = async (e) => {
@@ -2570,7 +2578,52 @@ function renderElectionItem(election, list) {
             (failed.length ? ` — failed: ${failed.join(', ')}` : '');
         await loadTurnout();
     };
-    details.querySelector('.el-send-remind').onclick = () => sendTo(b => b.sentAt && !b.used, 'reminders');
+    details.querySelector('.el-send-remind').onclick = () => sendTo(b => b.sentAt && !b.used && b.email, 'reminders');
+
+    // Shared links — ballots with no email, handed out by the admin directly.
+    const manualList = details.querySelector('.el-manual-list');
+    const renderManual = async () => {
+        const docs = (await fetchBallots()).filter(d => d.data().manual)
+            .sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
+        manualList.innerHTML = docs.map(d => {
+            const b = d.data();
+            const status = b.used ? '<span style="color:#22c55e; font-weight:600;">voted</span>' : 'unused';
+            return `<div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.3rem;">` +
+                `<span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(b.note || 'shared link')} — ${status}</span>` +
+                `<button type="button" class="btn-primary el-copy-link" data-link="${makeVoteLink(d.id)}" style="margin-top:0; padding:0.15rem 0.6rem; font-size:0.75rem;">Copy link</button></div>`;
+        }).join('');
+    };
+    manualList.addEventListener('click', e => {
+        const btn = e.target.closest('.el-copy-link');
+        if (!btn) return;
+        navigator.clipboard.writeText(btn.dataset.link).then(() => {
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = 'Copy link'; }, 1500);
+        });
+    });
+    details.querySelector('.el-manual-gen').onclick = async () => {
+        const btn = details.querySelector('.el-manual-gen');
+        btn.disabled = true;
+        try {
+            await setDoc(doc(db, 'ballots', makeBallotToken()), {
+                electionId: election.id,
+                email: '',
+                note: details.querySelector('.el-manual-note').value.trim(),
+                manual: true,
+                used: false,
+                usedAt: null,
+                createdAt: serverTimestamp()
+            });
+            details.querySelector('.el-manual-note').value = '';
+            await renderManual();
+            await loadTurnout();
+        } catch (err) {
+            console.error('Shared link creation failed:', err);
+            manualList.textContent = 'Could not create link.';
+        } finally {
+            btn.disabled = false;
+        }
+    };
 
     details.querySelector('.el-generate').onclick = async () => {
         const genStatus = details.querySelector('.el-gen-status');
@@ -2607,7 +2660,7 @@ function renderElectionItem(election, list) {
                 ' — sending blast…';
             await loadTurnout();
             // Send to everything still unsent (new links plus earlier failures).
-            await sendTo(b => !b.sentAt, 'blast');
+            await sendTo(b => !b.sentAt && b.email, 'blast');
         } catch (err) {
             console.error('Ballot generation failed:', err);
             genStatus.textContent = 'Could not generate ballots. Check permissions.';
