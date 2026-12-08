@@ -4,7 +4,7 @@ import {
     collection, addDoc, serverTimestamp, writeBatch, query, where, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { isAdmin, getRoster, clearDocCache } from './firestore.js?v=153';
-import { sha256Hex, makeBallotToken, makeVoteLink, updateVoteNavLink } from './vote.js?v=100';
+import { sha256Hex, makeBallotToken, makeVoteLink, updateVoteNavLink } from './vote.js?v=101';
 import { LOCATIONS, COURSE_NAME_OVERRIDES, LAYOUT_SUGGESTIONS, getCourseDisplayName, getCourseStorageName } from './courseData.js?v=100';
 
 // State and Cache

@@ -184,14 +184,14 @@ function renderBallotForm(election, electionId, token, status, form, done, showO
             ctx.style.cssText = 'font-size:0.85rem; line-height:1.5; margin-bottom:0.6rem;';
             if (pos.currentText) {
                 const cur = document.createElement('p');
-                cur.style.cssText = 'opacity:0.65; margin:0 0 0.4rem;';
+                cur.style.cssText = 'opacity:0.65; margin:0 0 0.4rem; white-space:pre-wrap; tab-size:4;';
                 cur.appendChild(Object.assign(document.createElement('strong'), { textContent: 'Current: ' }));
                 cur.appendChild(document.createTextNode(pos.currentText));
                 ctx.appendChild(cur);
             }
             if (pos.description) {
                 const prop = document.createElement('p');
-                prop.style.cssText = 'margin:0; padding:0.5rem 0.6rem; border:1px solid var(--glass-border); border-radius:6px;';
+                prop.style.cssText = 'margin:0; padding:0.5rem 0.6rem; border:1px solid var(--glass-border); border-radius:6px; white-space:pre-wrap; tab-size:4;';
                 prop.appendChild(Object.assign(document.createElement('strong'), { textContent: 'Proposed: ' }));
                 prop.appendChild(document.createTextNode(pos.description));
                 ctx.appendChild(prop);
